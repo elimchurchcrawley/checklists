@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sunday Ready — Production Checklist</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+:root{
+  --bg: #0E1013;
+  --panel: #191C21;
+  --panel-2: #21252C;
+  --line: #2B303A;
+  --text: #F2F3F5;
+  --text-dim: #9297A6;
+  --text-faint: #5C6270;
+  --go: #33D68C;
+  --go-dim: #16382A;
+  --standby: #F5A623;
+  --standby-dim: #3A2E10;
+  --live: #E5484D;
+  --live-dim: #3A1518;
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+*{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html,body{ margin:0; padding:0; background:var(--bg); color:var(--text); font-family:var(--font-body); }
+body{
+  padding-bottom: 48px;
+  min-height:100vh;
+}
+.wrap{ max-width:520px; margin:0 auto; padding: 0 14px; }
+
+/* ---------- Tally bar ---------- */
+.tally{
+  position: sticky; top:0; z-index: 20;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 14px calc(10px + env(safe-area-inset-top,0px));
+  padding-top: calc(10px + env(safe-area-inset-top,0px));
+}
+.tally-inner{ max-width:520px; margin:0 auto; }
+.tally-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.tally-state{
+  display:flex; align-items:center; gap:8px;
+  font-family: var(--font-display); font-weight:800; letter-spacing:0.06em;
+  font-size: 20px; text-transform:uppercase;
+}
+.tally-dot{ width:11px; height:11px; border-radius:50%; flex:none; box-shadow: 0 0 0 3px currentColor22; }
+.tally-dot.go{ background:var(--go); color:var(--go); }
+.tally-dot.standby{ background:var(--standby); color:var(--standby); }
+.tally-dot.live{ background:var(--live); color:var(--live); animation: pulse 1.4s infinite; }
+@keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+.tally-time{
+  font-family: var(--font-mono); font-weight:700; font-size:15px; color:var(--text-dim);
+  text-align:right; line-height:1.15;
+}
+.tally-time span{ display:block; font-size:10px; color:var(--text-faint); letter-spacing:.08em; text-transform:uppercase; font-family:var(--font-body); font-weight:600; }
+.tally-meta{
+  display:flex; justify-content:space-between; align-items:center;
+  margin-top:8px; font-size:12px; color:var(--text-faint);
+}
+.svc-time-input{
+  background:none; border:none; color:var(--text-dim); font-family:var(--font-mono); font-size:12px;
+  border-bottom: 1px dashed var(--text-faint); padding:1px 2px;
+}
+.svc-time-input:focus{ outline:none; color:var(--text); border-color: var(--go); }
+
+/* ---------- Header ---------- */
+.title-row{ padding: 18px 0 6px; }
+h1{
+  font-family: var(--font-display); font-weight:800; font-size: 34px; line-height:0.95;
+  margin:0; text-transform: uppercase; letter-spacing: 0.01em;
+}
+.subtitle{ color: var(--text-faint); font-size:13px; margin-top:4px; }
+
+/* ---------- Role tabs ---------- */
+.tabs{
+  display:grid; grid-template-columns: repeat(4,1fr); gap:8px;
+  margin: 16px 0 6px;
+}
+.tab{
+  background: var(--panel); border:1px solid var(--line); border-radius:10px;
+  padding: 9px 4px 8px; text-align:center; cursor:pointer;
+  transition: border-color .15s, background .15s;
+}
+.tab.active{ background: var(--panel-2); border-color: var(--go); }
+.tab-label{
+  font-family: var(--font-display); font-weight:700; font-size:14px; text-transform:uppercase;
+  letter-spacing:.02em; color: var(--text-dim);
+}
+.tab.active .tab-label{ color: var(--text); }
+.tab-frac{ font-family: var(--font-mono); font-size:10px; color:var(--text-faint); margin-top:2px; }
+.meter{ display:flex; gap:2px; margin-top:6px; height:5px; }
+.meter i{ flex:1; border-radius:1px; background: var(--line); display:block; }
+.meter i.on{ background: var(--go); }
+.meter.all-on i{ background: var(--go); }
+
+/* ---------- Section header ---------- */
+.section-head{
+  display:flex; justify-content:space-between; align-items:baseline;
+  margin: 22px 0 10px;
+}
+.section-head h2{
+  font-family: var(--font-display); font-size:22px; font-weight:700; margin:0;
+  text-transform:uppercase; letter-spacing:.02em;
+}
+.section-head .count{ font-family:var(--font-mono); font-size:12px; color:var(--text-faint); }
+
+/* ---------- Checklist ---------- */
+.item{
+  display:flex; align-items:flex-start; gap:12px;
+  background: var(--panel); border:1px solid var(--line); border-radius:10px;
+  padding: 12px 12px; margin-bottom:8px;
+}
+.item.done{ opacity:.55; }
+.check{
+  flex:none; width:26px; height:26px; border-radius:7px; margin-top:1px;
+  border:2px solid var(--text-faint); background:transparent;
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  transition: all .12s;
+}
+.check svg{ opacity:0; transition: opacity .1s; width:15px; height:15px; }
+.item.done .check{ background: var(--go); border-color: var(--go); }
+.item.done .check svg{ opacity:1; }
+.item-body{ flex:1; min-width:0; }
+.item-text{ font-size:15px; line-height:1.35; font-weight:500; cursor:text; padding:2px 0; border-bottom:1px dashed transparent; }
+.item-text:hover{ border-bottom-color: var(--text-faint); }
+.item.done .item-text{ text-decoration: line-through; text-decoration-color: var(--text-faint); }
+.item-text-input{
+  width:100%; background: var(--panel-2); border:1px solid var(--go); border-radius:6px;
+  color: var(--text); font-family: var(--font-body); font-size:15px; font-weight:500;
+  padding:6px 8px; box-sizing:border-box;
+}
+.due-edit{
+  font-family: var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.03em;
+  background: var(--panel-2); color:var(--text-dim); border:1px solid var(--line); border-radius:4px;
+  width:44px; padding:2px 4px; text-align:center;
+}
+.due-edit:focus{ outline:none; border-color: var(--go); }
+.item-row2{ display:flex; align-items:center; gap:8px; margin-top:5px; }
+.due-tag{
+  font-family: var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.03em;
+  padding: 2px 6px; border-radius:4px; color: var(--text-faint); border:1px solid var(--line);
+}
+.due-tag.overdue{ color: var(--live); border-color: var(--live-dim); background: var(--live-dim); }
+.del-btn{
+  flex:none; background:none; border:none; color: var(--text-faint); font-size:18px;
+  cursor:pointer; padding:2px 4px; line-height:1;
+}
+
+.add-row{ display:flex; gap:8px; margin-top:10px; }
+.add-row input{
+  flex:1; background: var(--panel); border:1px solid var(--line); border-radius:8px;
+  color: var(--text); font-family: var(--font-body); font-size:14px; padding:10px 12px;
+}
+.add-row input:focus{ outline:none; border-color: var(--go); }
+.add-row button{
+  flex:none; background: var(--panel-2); border:1px solid var(--line); color:var(--text);
+  border-radius:8px; padding:0 16px; font-family:var(--font-display); font-weight:700;
+  font-size:14px; text-transform:uppercase; cursor:pointer;
+}
+
+/* ---------- Reminders panel ---------- */
+.reminder-card{
+  background: var(--panel); border:1px solid var(--line); border-radius:10px;
+  padding:14px; margin-top:22px;
+}
+.reminder-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.reminder-head strong{ font-family:var(--font-display); font-size:18px; text-transform:uppercase; font-weight:700; }
+.rbtn{
+  font-family: var(--font-body); font-weight:600; font-size:12px;
+  background: var(--go-dim); color: var(--go); border:1px solid #1F5C3F;
+  padding:7px 12px; border-radius:20px; cursor:pointer; white-space:nowrap;
+}
+.rbtn.off{ background:transparent; color:var(--text-faint); border-color:var(--line); }
+.reminder-note{ font-size:12px; color:var(--text-faint); margin-top:8px; line-height:1.5; }
+.overdue-list{ margin-top:10px; display:flex; flex-direction:column; gap:6px; }
+.overdue-list .row{
+  display:flex; justify-content:space-between; gap:8px; font-size:12px;
+  background: var(--live-dim); border:1px solid #4A1E22; color:#FFC7C9;
+  padding:7px 10px; border-radius:7px;
+}
+.overdue-list .row b{ color:#fff; }
+
+.reset-row{ text-align:center; margin: 26px 0 6px; }
+.reset-btn{
+  background:none; border:1px solid var(--line); color: var(--text-faint);
+  font-size:11px; padding:7px 14px; border-radius:20px; cursor:pointer; font-family:var(--font-body);
+}
+
+.toast{
+  position: fixed; left:50%; bottom:22px; transform: translateX(-50%);
+  background: var(--panel-2); border:1px solid var(--line); color:var(--text);
+  padding:10px 16px; border-radius:10px; font-size:13px; opacity:0; pointer-events:none;
+  transition: opacity .25s, transform .25s; z-index:40; max-width:88%; text-align:center;
+}
+.toast.show{ opacity:1; transform: translateX(-50%) translateY(-4px); }
+
+.loading{ text-align:center; padding: 40px 0; color: var(--text-faint); font-size:13px; }
+</style>
+</head>
+<body>
+
+<div class="tally" id="tallyBar">
+  <div class="tally-inner">
+    <div class="tally-row">
+      <div class="tally-state"><span class="tally-dot standby" id="tallyDot"></span><span id="tallyLabel">LOADING</span></div>
+      <div class="tally-time"><span>Service</span><span id="tallyCountdown">--:--</span></div>
+    </div>
+    <div class="tally-meta">
+      <span id="overallFrac">-- / -- checked off, all roles</span>
+      <span>Start <input type="time" id="serviceTimeInput" class="svc-time-input"></span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="title-row">
+    <h1>Sunday Ready</h1>
+    <div class="subtitle">Team checklist for today — updates live for everyone.</div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="section-head">
+    <h2 id="roleHeading">Projection</h2>
+    <span class="count" id="roleCount">0/0</span>
+  </div>
+
+  <div id="checklist"><div class="loading">Loading checklist…</div></div>
+
+  <div class="add-row">
+    <input type="text" id="newItemText" placeholder="Add a checklist item…" maxlength="120">
+    <button id="addItemBtn">Add</button>
+  </div>
+
+  <div class="reminder-card">
+    <div class="reminder-head">
+      <strong>Reminders</strong>
+      <button class="rbtn off" id="notifBtn">Enable</button>
+    </div>
+    <div class="reminder-note">
+      Checks your role's due times against the service start time while this page is open, and buzzes you if something's still unchecked. Keep this tab open on the phone you're carrying — browser reminders can't fire in the background once the tab is closed.
+    </div>
+    <div class="overdue-list" id="overdueList"></div>
+  </div>
+
+  <div class="reset-row">
+    <button class="reset-btn" id="resetBtn">Clear today's checkmarks</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+
+const ROLES = [
+  { id:'projection', label:'Projection' },
+  { id:'audio', label:'Audio' },
+  { id:'director', label:'Director' },
+  { id:'camera', label:'Camera Op' },
+];
+
+const DEFAULT_ITEMS = {
+  projection: [
+    {t:"Load today's slide deck, confirm song order matches setlist", due:60},
+    {t:"Check scripture & sermon slides against speaker notes", due:45},
+    {t:"Power on screens/projectors, check for banding or dead pixels", due:45},
+    {t:"Confirm announcement & countdown slides are current", due:30},
+    {t:"Sync lower-thirds with stream overlay", due:30},
+    {t:"Backup laptop charged and mirrored", due:15},
+    {t:"Final run-through with worship leader", due:10},
+  ],
+  audio: [
+    {t:"Power on board, check main outs & monitors", due:60},
+    {t:"Mic check all handhelds & lavs, fresh batteries in", due:45},
+    {t:"Line check instruments and DIs", due:45},
+    {t:"Set monitor mixes per stage plot", due:30},
+    {t:"Confirm stream/recording audio feed levels", due:30},
+    {t:"Test backup mic, spare batteries staged", due:15},
+    {t:"Load playback tracks and confirm cues", due:10},
+  ],
+  director: [
+    {t:"Review run of show / rundown with full team", due:60},
+    {t:"Confirm all roles checked in and on comms", due:45},
+    {t:"Walk camera shot list with camera op", due:30},
+    {t:"Confirm timing with speaker/host", due:30},
+    {t:"Test IFB/coms across all headsets", due:15},
+    {t:"Brief team on any last-minute changes", due:10},
+    {t:"Final all-clear call to the team", due:5},
+  ],
+  camera: [
+    {t:"Power on cameras, let warm up", due:60},
+    {t:"White balance and check exposure", due:45},
+    {t:"Confirm shot list and framing presets", due:30},
+    {t:"Check battery levels, spares charged", due:30},
+    {t:"Confirm camera-to-switcher feed is live", due:15},
+    {t:"Tripod/rig secure, cables taped down", due:15},
+    {t:"Backup camera staged and ready", due:10},
+  ],
+};
+
+let state = {
+  activeRole: 'projection',
+  serviceTime: '09:30',
+  itemsByRole: {},      // { role: [{id,t,due}] }
+  checkedByRole: {},    // { role: Set(id) }
+  notifOn: false,
+  notifiedIds: new Set(),
+};
+
+function todayKey(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+const DATE_KEY = todayKey();
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>el.classList.remove('show'), 2200);
+}
+
+async function storageGet(key, shared){
+  try{
+    const r = await window.storage.get(key, shared);
+    return r ? r.value : null;
+  }catch(e){ return null; }
+}
+async function storageSet(key, value, shared){
+  try{ await window.storage.set(key, value, shared); }
+  catch(e){ toast('Could not save — check connection'); }
+}
+
+async function loadItems(role){
+  const raw = await storageGet('items:'+role, true);
+  if(raw){
+    try{ return JSON.parse(raw); }catch(e){}
+  }
+  const seeded = DEFAULT_ITEMS[role].map((it,i)=>({id: role+'-'+i, t: it.t, due: it.due}));
+  await storageSet('items:'+role, JSON.stringify(seeded), true);
+  return seeded;
+}
+
+async function loadChecked(role){
+  const raw = await storageGet('checked:'+DATE_KEY+':'+role, true);
+  if(raw){
+    try{ return new Set(JSON.parse(raw)); }catch(e){}
+  }
+  return new Set();
+}
+
+async function saveChecked(role){
+  const arr = Array.from(state.checkedByRole[role]);
+  await storageSet('checked:'+DATE_KEY+':'+role, JSON.stringify(arr), true);
+}
+
+async function saveItems(role){
+  await storageSet('items:'+role, JSON.stringify(state.itemsByRole[role]), true);
+}
+
+async function loadServiceTime(){
+  const raw = await storageGet('settings:serviceTime', true);
+  return raw || '09:30';
+}
+
+/* ---------------- rendering ---------------- */
+
+function minutesUntilStart(){
+  const [h,m] = state.serviceTime.split(':').map(Number);
+  const now = new Date();
+  const start = new Date();
+  start.setHours(h, m, 0, 0);
+  return Math.round((start - now) / 60000);
+}
+
+function renderTabs(){
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML = '';
+  ROLES.forEach(r=>{
+    const items = state.itemsByRole[r.id] || [];
+    const checked = state.checkedByRole[r.id] || new Set();
+    const total = items.length;
+    const done = items.filter(it=>checked.has(it.id)).length;
+
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (state.activeRole===r.id ? ' active':'');
+    tab.innerHTML = `
+      <div class="tab-label">${r.label}</div>
+      <div class="tab-frac">${done}/${total}</div>
+      <div class="meter">${Array.from({length:7}).map((_,i)=>{
+        const on = total>0 && (i < Math.round((done/total)*7));
+        return `<i class="${on?'on':''}"></i>`;
+      }).join('')}</div>
+    `;
+    tab.addEventListener('click', ()=>{
+      state.activeRole = r.id;
+      renderAll();
+    });
+    tabsEl.appendChild(tab);
+  });
+}
+
+function renderChecklist(){
+  const role = state.activeRole;
+  const roleLabel = ROLES.find(r=>r.id===role).label;
+  document.getElementById('roleHeading').textContent = roleLabel;
+
+  const items = state.itemsByRole[role] || [];
+  const checked = state.checkedByRole[role] || new Set();
+  document.getElementById('roleCount').textContent = `${items.filter(it=>checked.has(it.id)).length}/${items.length}`;
+
+  const mins = minutesUntilStart();
+  const wrap = document.getElementById('checklist');
+  wrap.innerHTML = '';
+
+  if(items.length===0){
+    wrap.innerHTML = '<div class="loading">No items yet — add one below.</div>';
+    return;
+  }
+
+  items.forEach(it=>{
+    const isDone = checked.has(it.id);
+    const overdue = !isDone && mins <= it.due;
+    const row = document.createElement('div');
+    row.className = 'item' + (isDone ? ' done':'');
+    row.innerHTML = `
+      <button class="check" aria-label="Toggle done">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0E1013" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+      </button>
+      <div class="item-body">
+        <div class="item-text" data-id="${it.id}">${escapeHtml(it.t)}</div>
+        <div class="item-row2">T-<input type="number" class="due-edit ${overdue?'overdue':''}" data-id="${it.id}" value="${it.due}" min="0" max="240"></div>
+      </div>
+      <button class="del-btn" aria-label="Remove item">&times;</button>
+    `;
+    row.querySelector('.check').addEventListener('click', ()=>toggleItem(role, it.id));
+    row.querySelector('.del-btn').addEventListener('click', ()=>deleteItem(role, it.id));
+    row.querySelector('.item-text').addEventListener('click', startEditText);
+    row.querySelector('.due-edit').addEventListener('change', e=>editItemDue(role, it.id, e.target.value));
+    wrap.appendChild(row);
+  });
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderTally(){
+  const mins = minutesUntilStart();
+  let allTotal=0, allDone=0;
+  ROLES.forEach(r=>{
+    const items = state.itemsByRole[r.id] || [];
+    const checked = state.checkedByRole[r.id] || new Set();
+    allTotal += items.length;
+    allDone += items.filter(it=>checked.has(it.id)).length;
+  });
+  const allComplete = allTotal>0 && allDone===allTotal;
+
+  const dot = document.getElementById('tallyDot');
+  const label = document.getElementById('tallyLabel');
+  dot.className = 'tally-dot';
+
+  let stateLabel, cls;
+  if(mins <= 0){ stateLabel='ON AIR'; cls='live'; }
+  else if(allComplete){ stateLabel='ALL CLEAR'; cls='go'; }
+  else if(mins <= 15){ stateLabel='GO LIVE SOON'; cls='live'; }
+  else if(mins <= 60){ stateLabel='PRE-SHOW'; cls='standby'; }
+  else{ stateLabel='STANDBY'; cls='standby'; }
+
+  dot.classList.add(cls);
+  label.textContent = stateLabel;
+
+  const cd = document.getElementById('tallyCountdown');
+  if(mins > 0){
+    const h = Math.floor(mins/60), m = mins%60;
+    cd.textContent = (h>0? h+'h ':'') + m + 'm';
+  }else{
+    cd.textContent = 'T+' + Math.abs(mins) + 'm';
+  }
+
+  document.getElementById('overallFrac').textContent = `${allDone} / ${allTotal} checked off, all roles`;
+}
+
+function renderOverdue(){
+  const mins = minutesUntilStart();
+  const list = document.getElementById('overdueList');
+  const rows = [];
+  ROLES.forEach(r=>{
+    const items = state.itemsByRole[r.id] || [];
+    const checked = state.checkedByRole[r.id] || new Set();
+    items.forEach(it=>{
+      if(!checked.has(it.id) && mins <= it.due){
+        rows.push({role:r.label, text:it.t, due:it.due});
+      }
+    });
+  });
+  if(rows.length===0){
+    list.innerHTML = '';
+    return;
+  }
+  list.innerHTML = rows.slice(0,6).map(r=>
+    `<div class="row"><span><b>${r.role}:</b> ${escapeHtml(r.text)}</span><span>T-${r.due}</span></div>`
+  ).join('') + (rows.length>6 ? `<div class="row"><span>+ ${rows.length-6} more</span></div>` : '');
+}
+
+function renderAll(){
+  renderTabs();
+  renderChecklist();
+  renderTally();
+  renderOverdue();
+}
+
+/* ---------------- actions ---------------- */
+
+async function toggleItem(role, id){
+  const set = state.checkedByRole[role];
+  if(set.has(id)) set.delete(id); else set.add(id);
+  renderAll();
+  await saveChecked(role);
+}
+
+function startEditText(e){
+  const div = e.currentTarget;
+  const id = div.dataset.id;
+  const role = state.activeRole;
+  const current = (state.itemsByRole[role].find(it=>it.id===id) || {}).t || '';
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'item-text-input';
+  input.value = current;
+  input.maxLength = 120;
+  div.replaceWith(input);
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+
+  let done = false;
+  const commit = async ()=>{
+    if(done) return;
+    done = true;
+    const val = input.value.trim();
+    if(val) await editItemText(role, id, val);
+    else renderChecklist();
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', ev=>{
+    if(ev.key==='Enter'){ input.blur(); }
+    if(ev.key==='Escape'){ done=true; renderChecklist(); }
+  });
+}
+
+async function editItemText(role, id, newText){
+  const item = state.itemsByRole[role].find(it=>it.id===id);
+  if(item){ item.t = newText; }
+  renderAll();
+  await saveItems(role);
+}
+
+async function editItemDue(role, id, newDue){
+  const n = Math.max(0, Math.min(240, parseInt(newDue,10) || 0));
+  const item = state.itemsByRole[role].find(it=>it.id===id);
+  if(item){ item.due = n; }
+  renderAll();
+  await saveItems(role);
+}
+
+async function deleteItem(role, id){
+  state.itemsByRole[role] = state.itemsByRole[role].filter(it=>it.id!==id);
+  state.checkedByRole[role].delete(id);
+  renderAll();
+  await saveItems(role);
+  await saveChecked(role);
+}
+
+async function addItem(){
+  const input = document.getElementById('newItemText');
+  const text = input.value.trim();
+  if(!text) return;
+  const role = state.activeRole;
+  const mins = Math.max(0, minutesUntilStart());
+  const newIt = { id: role+'-'+Date.now(), t:text, due: mins>0? mins : 5 };
+  state.itemsByRole[role].push(newIt);
+  input.value = '';
+  renderAll();
+  await saveItems(role);
+}
+
+async function resetToday(){
+  ROLES.forEach(r=>{ state.checkedByRole[r.id] = new Set(); });
+  renderAll();
+  for(const r of ROLES){ await saveChecked(r.id); }
+  toast("Today's checkmarks cleared for everyone");
+}
+
+async function onServiceTimeChange(e){
+  state.serviceTime = e.target.value || '09:30';
+  renderAll();
+  await storageSet('settings:serviceTime', state.serviceTime, true);
+}
+
+/* ---------------- notifications ---------------- */
+
+function updateNotifBtn(){
+  const btn = document.getElementById('notifBtn');
+  if(state.notifOn){
+    btn.textContent = 'On';
+    btn.classList.remove('off');
+  }else{
+    btn.textContent = 'Enable';
+    btn.classList.add('off');
+  }
+}
+
+async function toggleNotif(){
+  if(!('Notification' in window)){
+    toast('Notifications are not supported in this browser');
+    return;
+  }
+  if(!state.notifOn){
+    const perm = await Notification.requestPermission();
+    if(perm === 'granted'){
+      state.notifOn = true;
+      toast('Reminders on — keep this tab open');
+    }else{
+      toast('Notifications blocked in browser settings');
+    }
+  }else{
+    state.notifOn = false;
+    toast('Reminders off');
+  }
+  updateNotifBtn();
+}
+
+function checkReminders(){
+  if(!state.notifOn) return;
+  const mins = minutesUntilStart();
+  ROLES.forEach(r=>{
+    const items = state.itemsByRole[r.id] || [];
+    const checked = state.checkedByRole[r.id] || new Set();
+    items.forEach(it=>{
+      const key = r.id+'-'+it.id;
+      if(!checked.has(it.id) && mins <= it.due && !state.notifiedIds.has(key)){
+        state.notifiedIds.add(key);
+        try{
+          new Notification(`${r.label} — still due`, { body: it.t, tag: key });
+        }catch(e){}
+      }
+    });
+  });
+}
+
+/* ---------------- init ---------------- */
+
+async function init(){
+  state.serviceTime = await loadServiceTime();
+  document.getElementById('serviceTimeInput').value = state.serviceTime;
+  document.getElementById('serviceTimeInput').addEventListener('change', onServiceTimeChange);
+
+  for(const r of ROLES){
+    state.itemsByRole[r.id] = await loadItems(r.id);
+    state.checkedByRole[r.id] = await loadChecked(r.id);
+  }
+
+  document.getElementById('addItemBtn').addEventListener('click', addItem);
+  document.getElementById('newItemText').addEventListener('keydown', e=>{ if(e.key==='Enter') addItem(); });
+  document.getElementById('resetBtn').addEventListener('click', resetToday);
+  document.getElementById('notifBtn').addEventListener('click', toggleNotif);
+
+  renderAll();
+
+  setInterval(()=>{ renderTally(); renderOverdue(); renderTabs(); checkReminders(); }, 30000);
+}
+
+init();
+
+})();
+</script>
+</body>
+</html>
